@@ -1,12 +1,12 @@
 package com.Kernova.ERP.service.user;
 
 import com.Kernova.ERP.domain.model.User;
+import com.Kernova.ERP.domain.repository.RoleRepository;
 import com.Kernova.ERP.domain.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.security.PublicKey;
 import java.util.List;
-import java.util.Optional;
 import java.time.LocalDateTime;
 
 @Service
@@ -14,8 +14,14 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    public UserService(UserRepository userRepository) {
+    private final PasswordEncoder passwordEncoder;
+
+    private final RoleRepository roleRepository;
+
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, RoleRepository roleRepository) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.roleRepository = roleRepository;
     }
 
     public User createUser(User user) {
@@ -24,6 +30,8 @@ public class UserService {
         }
         user.setStatus("ACTIVE");
         user.setCreatedAt(LocalDateTime.now());
+
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
 
         return userRepository.save(user);
     }

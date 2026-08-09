@@ -23,8 +23,11 @@ public class UserRepositoryImpl implements UserRepository {
 
     @Override
     public User save(User user) {
-        UserEntity entity = new UserEntity();
+
+        UserEntity entity = userMapper.toEntity(user, null);
+
         UserEntity saved  = jpaUserRepository.save(entity);
+
         return userMapper.toDomain(saved);
     }
 

@@ -4,24 +4,13 @@ import com.Kernova.ERP.domain.model.User;
 import com.Kernova.ERP.domain.model.Role;
 import com.Kernova.ERP.persistance.entity.RoleEntity;
 import com.Kernova.ERP.persistance.entity.UserEntity;
-import com.Kernova.ERP.web.dto.UserDto;
+import com.Kernova.ERP.web.dto.request.CreateUserRequest;
+import com.Kernova.ERP.web.dto.request.UpdateUserRequest;
+import com.Kernova.ERP.web.dto.response.UserResponse;
 import org.springframework.stereotype.Component;
 @Component
 public class UserMapper {
 
-    public User toDomain(UserEntity entity) {
-        if (entity == null) {
-            return null;
-        }
-        User user = new User();
-        user.setEmail(entity.getEmail());
-        user.setPassword(entity.getPassword());
-        user.setId(entity.getId());
-        user.setUsername(entity.getUsername());
-        user.setStatus(entity.getStatus());
-        user.setCreatedAt(entity.getCreatedAt());
-        return user;
-    }
     public UserEntity toEntity(User user,RoleEntity role) {
         if (user == null) {
             return null;
@@ -48,11 +37,11 @@ public class UserMapper {
 
     }
 
-    public UserDto toDto(User user) {
+    public UserResponse toResponse(User user) {
         if (user == null) {
             return null;
         }
-        return new UserDto(
+        return new UserResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
@@ -62,17 +51,41 @@ public class UserMapper {
 
     }
 
-    public User toDomainFromDto(UserDto dto){
-        if (dto == null) {
+    public User toDomain(CreateUserRequest request){
+        if (request == null) {
             return null;
         }
         User user = new User();
-        user.setId(dto.getId());
-        user.setUsername(dto.getUsername());
-        user.setEmail(dto.getEmail());
-        user.setStatus(dto.getStatus());
-        user.setCreatedAt(dto.getCreatedAt());
+
+        user.setUsername(request.getUsername());
+        user.setEmail(request.getEmail());
+        user.setPassword(request.getPassword());
+
         return user;
     }
 
+    public User toDomain(UpdateUserRequest request){
+        User user = new User();
+
+        user.setUsername(request.getUsername());
+        user.setEmail(request.getEmail());
+
+
+        return user;
+    }
+
+    public User toDomain(UserEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+        User user = new User();
+        user.setId(entity.getId());
+        user.setUsername(entity.getUsername());
+        user.setEmail(entity.getEmail());
+        user.setPassword(entity.getPassword());
+        user.setStatus(entity.getStatus());
+        user.setCreatedAt(entity.getCreatedAt());
+
+        return user;
+    }
 }

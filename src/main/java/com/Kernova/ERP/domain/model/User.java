@@ -15,6 +15,8 @@ public class User {
 
     private LocalDateTime createdAt;
 
+    private Role role;
+
     public User(){}
 
     public User(long id, String username, String password, String email, String status, LocalDateTime createdAt) {

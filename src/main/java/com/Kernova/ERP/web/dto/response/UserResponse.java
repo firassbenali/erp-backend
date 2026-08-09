@@ -1,18 +1,29 @@
-package com.Kernova.ERP.web.dto;
+package com.Kernova.ERP.web.dto.response;
 
 import java.time.LocalDateTime;
 
-public class UserDto {
+public class UserResponse {
 
-    private Long id;
+    private long id;
+
     private String username;
+
     private String email;
+
     private String status;
+
     private LocalDateTime createdAt;
 
-    public UserDto() {}
+    public UserResponse() {
+    }
 
-    public UserDto(Long id, String username, String email, String status, LocalDateTime createdAt) {
+    public UserResponse(
+            long id,
+            String username,
+            String email,
+            String status,
+            LocalDateTime createdAt) {
+
         this.id = id;
         this.username = username;
         this.email = email;
@@ -20,36 +31,43 @@ public class UserDto {
         this.createdAt = createdAt;
     }
 
-    public Long getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(long id) {
         this.id = id;
     }
+
     public String getUsername() {
         return username;
     }
+
     public void setUsername(String username) {
         this.username = username;
     }
+
     public String getEmail() {
         return email;
     }
+
     public void setEmail(String email) {
         this.email = email;
     }
+
     public String getStatus() {
         return status;
     }
+
     public void setStatus(String status) {
         this.status = status;
     }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
-
 }
