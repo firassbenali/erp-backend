@@ -1,0 +1,7 @@
+package com.Kernova.ERP.persistance.repository;
+
+import com.Kernova.ERP.persistance.entity.NotificationEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface JpaNotificationRepository extends JpaRepository<NotificationEntity, Long> {
+}
