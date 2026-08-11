@@ -25,13 +25,18 @@ public class UserService {
     }
 
     public User createUser(User user) {
-        if(userRepository.existsByEmail(user.getEmail())) {
-            throw new IllegalArgumentException("Email already in use: "+user.getEmail());
+        if (userRepository.existsByEmail(user.getEmail())) {
+            throw new IllegalArgumentException("Email already in use: " + user.getEmail());
         }
-        user.setStatus("ACTIVE");
-        user.setCreatedAt(LocalDateTime.now());
+
+        if (user.getRole() != null && user.getRole().getId() != 0) {
+            user.setRole(roleRepository.findById(user.getRole().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Role not found with ID: " + user.getRole().getId())));
+        }
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setStatus("ACTIVE");
+        user.setCreatedAt(LocalDateTime.now());
 
         return userRepository.save(user);
     }
@@ -44,11 +49,28 @@ public class UserService {
         return userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
     }
 
-    public User updateUser(Long id,User updatedUser){
+    public User updateUser(Long id, User updatedUser) {
         User existing = getUserById(id);
 
-        existing.setUsername(updatedUser.getUsername());
-        existing.setEmail(updatedUser.getEmail());
+        if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(existing.getEmail())) {
+            if (userRepository.existsByEmail(updatedUser.getEmail())) {
+                throw new IllegalArgumentException("Email already in use: " + updatedUser.getEmail());
+            }
+            existing.setEmail(updatedUser.getEmail());
+        }
+
+        if (updatedUser.getUsername() != null && !updatedUser.getUsername().isBlank()) {
+            existing.setUsername(updatedUser.getUsername());
+        }
+
+        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isBlank()) {
+            existing.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
+        }
+
+        if (updatedUser.getRole() != null && updatedUser.getRole().getId() != 0) {
+            existing.setRole(roleRepository.findById(updatedUser.getRole().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Role not found with ID: " + updatedUser.getRole().getId())));
+        }
 
         return userRepository.save(existing);
     }

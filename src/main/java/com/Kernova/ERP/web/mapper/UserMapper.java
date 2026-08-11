@@ -37,16 +37,25 @@ public class UserMapper {
 
     }
 
+    public RoleEntity toEntityRole(Role role) {
+        if (role == null) {
+            return null;
+        }
+        return new RoleEntity(role.getId(), role.getName());
+    }
+
     public UserResponse toResponse(User user) {
         if (user == null) {
             return null;
         }
+        String roleName = user.getRole() != null ? user.getRole().getName() : null;
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
                 user.getStatus(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                roleName
         );
 
     }
@@ -61,15 +70,30 @@ public class UserMapper {
         user.setEmail(request.getEmail());
         user.setPassword(request.getPassword());
 
+        if (request.getRoleId() != null) {
+            Role role = new Role();
+            role.setId(request.getRoleId());
+            user.setRole(role);
+        }
+
         return user;
     }
 
     public User toDomain(UpdateUserRequest request){
+        if (request == null) {
+            return null;
+        }
         User user = new User();
 
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
+        user.setPassword(request.getPassword());
 
+        if (request.getRoleId() != null) {
+            Role role = new Role();
+            role.setId(request.getRoleId());
+            user.setRole(role);
+        }
 
         return user;
     }
@@ -79,12 +103,15 @@ public class UserMapper {
             return null;
         }
         User user = new User();
+
         user.setId(entity.getId());
         user.setUsername(entity.getUsername());
         user.setEmail(entity.getEmail());
         user.setPassword(entity.getPassword());
         user.setStatus(entity.getStatus());
         user.setCreatedAt(entity.getCreatedAt());
+
+        user.setRole(toDomainRole(entity.getRole()));
 
         return user;
     }

@@ -2,6 +2,7 @@ package com.Kernova.ERP.persistance.repository;
 
 import com.Kernova.ERP.domain.model.User;
 import com.Kernova.ERP.domain.repository.UserRepository;
+import com.Kernova.ERP.persistance.entity.RoleEntity;
 import com.Kernova.ERP.persistance.entity.UserEntity;
 import com.Kernova.ERP.web.mapper.UserMapper;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,8 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public User save(User user) {
 
-        UserEntity entity = userMapper.toEntity(user, null);
+        RoleEntity roleEntity = user.getRole() != null ? userMapper.toEntityRole(user.getRole()) : null;
+        UserEntity entity = userMapper.toEntity(user, roleEntity);
 
         UserEntity saved  = jpaUserRepository.save(entity);
 
@@ -35,6 +37,11 @@ public class UserRepositoryImpl implements UserRepository {
     public Optional<User> findById(long id) {
         return jpaUserRepository.findById(id).map(userMapper::toDomain);
 
+    }
+
+    @Override
+    public Optional<User> findByEmail(String email) {
+        return jpaUserRepository.findByEmail(email).map(userMapper::toDomain);
     }
 
     @Override

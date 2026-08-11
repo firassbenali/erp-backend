@@ -85,5 +85,12 @@ public class User {
         this.createdAt = createdAt;
     }
 
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
 }
 

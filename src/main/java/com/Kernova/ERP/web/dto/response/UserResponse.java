@@ -14,6 +14,10 @@ public class UserResponse {
 
     private LocalDateTime createdAt;
 
+
+
+    private String role;
+
     public UserResponse() {
     }
 
@@ -29,6 +33,18 @@ public class UserResponse {
         this.email = email;
         this.status = status;
         this.createdAt = createdAt;
+    }
+
+    public UserResponse(
+            long id,
+            String username,
+            String email,
+            String status,
+            LocalDateTime createdAt,
+            String role) {
+
+        this(id, username, email, status, createdAt);
+        this.role = role;
     }
 
     public long getId() {
@@ -69,5 +85,13 @@ public class UserResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 }

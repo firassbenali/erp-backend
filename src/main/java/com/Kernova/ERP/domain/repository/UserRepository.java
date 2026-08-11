@@ -11,6 +11,8 @@ public interface UserRepository {
 
     Optional<User> findById(long id);
 
+    Optional<User> findByEmail(String email);
+
     List<User> findAll();
 
     void deleteById(long id);
