@@ -116,7 +116,7 @@ public class ClientRepositoryImpl implements ClientRepository {
     public Client toDomain(ClientEntity entity) {
         if (entity == null) return null;
         List<Contact> contacts = null;
-        if (entity.getContacts() != null) {
+        if (entity.getContacts() != null && org.hibernate.Hibernate.isInitialized(entity.getContacts())) {
             contacts = entity.getContacts().stream()
                     .map(this::toContactDomain)
                     .collect(Collectors.toList());

@@ -36,8 +36,17 @@ public class ClientController {
     @PostMapping
     public ResponseEntity<ClientDto> createClient(@RequestBody ClientDto dto) {
         Client client = clientMapper.toDomain(dto);
-        Client created = clientService.createClient(client);
+        Client created = clientService.createClient(client, dto.getInitialPassword());
         return ResponseEntity.status(HttpStatus.CREATED).body(clientMapper.toDto(created));
+    }
+
+    @GetMapping("/by-user/{userId}")
+    public ResponseEntity<ClientDto> getClientByUserId(@PathVariable Long userId) {
+        Client client = clientService.getClientByUserId(userId);
+        if (client == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(clientMapper.toDto(client));
     }
 
     @GetMapping

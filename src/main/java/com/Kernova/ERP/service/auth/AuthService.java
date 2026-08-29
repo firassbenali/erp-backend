@@ -1,6 +1,7 @@
 package com.Kernova.ERP.service.auth;
 
 import com.Kernova.ERP.domain.model.User;
+import com.Kernova.ERP.domain.model.Role;
 import com.Kernova.ERP.domain.repository.RoleRepository;
 import com.Kernova.ERP.domain.repository.UserRepository;
 import com.Kernova.ERP.service.security.JwtService;
@@ -82,7 +83,19 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setStatus("ACTIVE");
         user.setCreatedAt(LocalDateTime.now());
-        roleRepository.findByName("EMPLOYEE").ifPresent(user::setRole);
+
+        String requestedRole = (request.getRole() != null && !request.getRole().isBlank())
+                ? request.getRole().trim().toUpperCase()
+                : "EMPLOYEE";
+
+        Role userRole = roleRepository.findByName(requestedRole)
+                .orElseGet(() -> {
+                    Role newRole = new Role();
+                    newRole.setName(requestedRole);
+                    return roleRepository.save(newRole);
+                });
+        user.setRole(userRole);
+
 
         User saved = userRepository.save(user);
         String token = jwtService.generateToken(saved);

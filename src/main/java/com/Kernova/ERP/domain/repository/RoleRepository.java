@@ -10,4 +10,5 @@ public interface RoleRepository {
 
     Optional<Role> findByName(String name);
 
+    Role save(Role role);
 }

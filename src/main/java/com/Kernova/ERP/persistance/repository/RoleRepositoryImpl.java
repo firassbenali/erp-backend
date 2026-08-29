@@ -36,4 +36,11 @@ public class RoleRepositoryImpl implements RoleRepository {
                 .findByName(name)
                 .map(userMapper::toDomainRole);
     }
+
+    @Override
+    public Role save(Role role) {
+        var entity = userMapper.toEntityRole(role);
+        var saved = jpaRoleRepository.save(entity);
+        return userMapper.toDomainRole(saved);
+    }
 }
