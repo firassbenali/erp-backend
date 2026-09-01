@@ -36,7 +36,8 @@ public class ClientController {
     @PostMapping
     public ResponseEntity<ClientDto> createClient(@RequestBody ClientDto dto) {
         Client client = clientMapper.toDomain(dto);
-        Client created = clientService.createClient(client, dto.getInitialPassword());
+        String passwordToUse = dto.getInitialPassword() != null ? dto.getInitialPassword() : dto.getPassword();
+        Client created = clientService.createClient(client, passwordToUse, dto.getCreateAccount());
         return ResponseEntity.status(HttpStatus.CREATED).body(clientMapper.toDto(created));
     }
 
@@ -74,7 +75,8 @@ public class ClientController {
     @PutMapping("/{id}")
     public ResponseEntity<ClientDto> updateClient(@PathVariable Long id, @RequestBody ClientDto dto) {
         Client client = clientMapper.toDomain(dto);
-        Client updated = clientService.updateClient(id, client);
+        String passwordToUse = dto.getInitialPassword() != null ? dto.getInitialPassword() : dto.getPassword();
+        Client updated = clientService.updateClient(id, client, passwordToUse, dto.getCreateAccount());
         return ResponseEntity.ok(clientMapper.toDto(updated));
     }
 

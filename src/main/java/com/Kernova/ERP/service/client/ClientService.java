@@ -21,15 +21,18 @@ public class ClientService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final com.Kernova.ERP.service.notification.NotificationService notificationService;
 
     public ClientService(ClientRepository clientRepository,
                          UserRepository userRepository,
                          RoleRepository roleRepository,
-                         PasswordEncoder passwordEncoder) {
+                         PasswordEncoder passwordEncoder,
+                         com.Kernova.ERP.service.notification.NotificationService notificationService) {
         this.clientRepository = clientRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -41,7 +44,7 @@ public class ClientService {
      * @return the saved Client with its userId populated
      */
     @Transactional
-    public Client createClient(Client client, String initialPassword) {
+    public Client createClient(Client client, String initialPassword, Boolean createAccount) {
         if (client.getReference() == null || client.getReference().isBlank()) {
             client.setReference("CLI-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         }
@@ -51,21 +54,25 @@ public class ClientService {
         client.setCreatedAt(LocalDateTime.now());
         client.setUpdatedAt(LocalDateTime.now());
 
-        // Auto-create a User account for this client
-        if (client.getEmail() != null && !client.getEmail().isBlank()) {
+        // Check if account creation is explicitly requested or password/initialPassword provided
+        boolean shouldCreateAccount = Boolean.TRUE.equals(createAccount) || (initialPassword != null && !initialPassword.isBlank());
+
+        if (shouldCreateAccount && client.getEmail() != null && !client.getEmail().isBlank()) {
             if (!userRepository.existsByEmail(client.getEmail())) {
                 String rawPassword = (initialPassword != null && !initialPassword.isBlank())
                         ? initialPassword
-                        : "client123"; // default fallback password
+                        : "client123";
 
-                Role clientRole = roleRepository.findByName("CLIENT").orElseGet(() -> {
-                    Role r = new Role();
-                    r.setName("CLIENT");
-                    return roleRepository.save(r);
-                });
+                Role clientRole = roleRepository.findByName("ROLE_CLIENT")
+                        .or(() -> roleRepository.findByName("CLIENT"))
+                        .orElseGet(() -> {
+                            Role r = new Role();
+                            r.setName("ROLE_CLIENT");
+                            return roleRepository.save(r);
+                        });
 
                 User clientUser = new User();
-                clientUser.setUsername(client.getCompanyName() != null ? client.getCompanyName() : client.getEmail());
+                clientUser.setUsername(client.getEmail());
                 clientUser.setEmail(client.getEmail());
                 clientUser.setPassword(passwordEncoder.encode(rawPassword));
                 clientUser.setStatus("ACTIVE");
@@ -75,7 +82,6 @@ public class ClientService {
                 User savedUser = userRepository.save(clientUser);
                 client.setUserId(savedUser.getId());
             } else {
-                // User account already exists — link it
                 userRepository.findByEmail(client.getEmail())
                         .ifPresent(u -> client.setUserId(u.getId()));
             }
@@ -84,12 +90,17 @@ public class ClientService {
         return clientRepository.save(client);
     }
 
+    @Transactional
+    public Client createClient(Client client, String initialPassword) {
+        return createClient(client, initialPassword, null);
+    }
+
     /**
      * Legacy overload used by DataInitializer and existing code that doesn't supply a password.
      */
     @Transactional
     public Client createClient(Client client) {
-        return createClient(client, null);
+        return createClient(client, null, null);
     }
 
     public List<Client> getAllClients() {
@@ -116,7 +127,7 @@ public class ClientService {
     }
 
     @Transactional
-    public Client updateClient(Long id, Client updatedClient) {
+    public Client updateClient(Long id, Client updatedClient, String password, Boolean createAccount) {
         Client existing = getClientById(id);
 
         existing.setCompanyName(updatedClient.getCompanyName());
@@ -135,7 +146,78 @@ public class ClientService {
         existing.setScore(updatedClient.getScore());
         existing.setUpdatedAt(LocalDateTime.now());
 
-        return clientRepository.save(existing);
+        String effectiveEmail = existing.getEmail();
+        boolean shouldCreateOrUpdateUser = Boolean.TRUE.equals(createAccount) || (password != null && !password.isBlank());
+
+        if (effectiveEmail != null && !effectiveEmail.isBlank()) {
+            if (existing.getUserId() != null) {
+                userRepository.findById(existing.getUserId()).ifPresent(user -> {
+                    boolean modified = false;
+                    if (!effectiveEmail.equals(user.getEmail())) {
+                        user.setEmail(effectiveEmail);
+                        user.setUsername(effectiveEmail);
+                        modified = true;
+                    }
+                    if (password != null && !password.isBlank()) {
+                        user.setPassword(passwordEncoder.encode(password));
+                        modified = true;
+                    }
+                    if (modified) {
+                        userRepository.save(user);
+                    }
+                });
+            } else if (shouldCreateOrUpdateUser) {
+                if (!userRepository.existsByEmail(effectiveEmail)) {
+                    String rawPassword = (password != null && !password.isBlank()) ? password : "client123";
+                    Role clientRole = roleRepository.findByName("ROLE_CLIENT")
+                            .or(() -> roleRepository.findByName("CLIENT"))
+                            .orElseGet(() -> {
+                                Role r = new Role();
+                                r.setName("ROLE_CLIENT");
+                                return roleRepository.save(r);
+                            });
+
+                    User clientUser = new User();
+                    clientUser.setUsername(effectiveEmail);
+                    clientUser.setEmail(effectiveEmail);
+                    clientUser.setPassword(passwordEncoder.encode(rawPassword));
+                    clientUser.setStatus("ACTIVE");
+                    clientUser.setRole(clientRole);
+                    clientUser.setCreatedAt(LocalDateTime.now());
+
+                    User savedUser = userRepository.save(clientUser);
+                    existing.setUserId(savedUser.getId());
+                } else {
+                    userRepository.findByEmail(effectiveEmail).ifPresent(u -> {
+                        if (password != null && !password.isBlank()) {
+                            u.setPassword(passwordEncoder.encode(password));
+                            userRepository.save(u);
+                        }
+                        existing.setUserId(u.getId());
+                    });
+                }
+            }
+        }
+
+        Client saved = clientRepository.save(existing);
+
+        // Notify client when their profile/account details are updated by an admin
+        if (saved.getUserId() != null) {
+            notificationService.createNotification(
+                    saved.getUserId(),
+                    saved.getIdClient(),
+                    "Mise à jour du profil client",
+                    "Vos informations de profil client ont été mises à jour par l'administrateur.",
+                    "CLIENT_UPDATE"
+            );
+        }
+
+        return saved;
+    }
+
+    @Transactional
+    public Client updateClient(Long id, Client updatedClient) {
+        return updateClient(id, updatedClient, null, null);
     }
 
     @Transactional

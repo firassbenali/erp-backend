@@ -1,0 +1,343 @@
+/1/
+
+BEGIN
+
+EXECUTE IMMEDIATE '
+CREATE TABLE chantiers (
+    reference NUMBER PRIMARY KEY,
+    lieu VARCHAR2(50),
+    date_debut DATE,
+    duree NUMBER,
+    nb_ouvriers NUMBER
+)';
+
+EXECUTE IMMEDIATE '
+CREATE TABLE ouvriers (
+    matricule NUMBER PRIMARY KEY,
+    nom VARCHAR2(30),
+    prenom VARCHAR2(30),
+    salaire_jour NUMBER,
+    reference_chantier NUMBER,
+    CONSTRAINT fk_chantier
+    FOREIGN KEY (reference_chantier)
+    REFERENCES chantiers(reference)
+)';
+
+END;
+/
+
+/2/
+
+CREATE OR REPLACE PROCEDURE proc_insertion_chantier(
+    p_reference NUMBER,
+    p_lieu VARCHAR2,
+    p_date DATE,
+    p_duree NUMBER
+)
+IS
+    verif NUMBER;
+BEGIN
+
+    SELECT COUNT(*)
+    INTO verif
+    FROM chantiers
+    WHERE reference = p_reference;
+
+    IF verif > 0 THEN
+        DBMS_OUTPUT.PUT_LINE('Reference deja utilisee');
+    ELSE
+        INSERT INTO chantiers(reference, lieu, date_debut, duree)
+        VALUES(p_reference, p_lieu, p_date, p_duree);
+
+        DBMS_OUTPUT.PUT_LINE('Nouveau chantier ajoute');
+    END IF;
+
+END;
+/
+
+BEGIN
+    proc_insertion_chantier(1,'Tunis',SYSDATE,20);
+    proc_insertion_chantier(2,'Sousse',SYSDATE,30);
+    proc_insertion_chantier(3,'Sfax',SYSDATE,40);
+END;
+/
+
+/3/
+
+CREATE OR REPLACE PROCEDURE proc_insertion_ouvrier(
+    p_mat NUMBER,
+    p_nom VARCHAR2,
+    p_prenom VARCHAR2,
+    p_prix NUMBER,
+    p_ref NUMBER
+)
+IS
+    test_matricule NUMBER;
+    test_reference NUMBER;
+BEGIN
+
+    SELECT COUNT(*)
+    INTO test_matricule
+    FROM ouvriers
+    WHERE matricule = p_mat;
+
+    SELECT COUNT(*)
+    INTO test_reference
+    FROM chantiers
+    WHERE reference = p_ref;
+
+    IF test_matricule > 0 THEN
+        DBMS_OUTPUT.PUT_LINE('Matricule deja existant');
+
+    ELSIF test_reference = 0 THEN
+        DBMS_OUTPUT.PUT_LINE('Chantier inexistant');
+
+    ELSIF p_prix < 10 THEN
+        DBMS_OUTPUT.PUT_LINE('Prix journalier non valide');
+
+    ELSE
+        INSERT INTO ouvriers(matricule, nom, prenom, salaire_jour, reference_chantier)
+        VALUES(p_mat, p_nom, p_prenom, p_prix, p_ref);
+
+        DBMS_OUTPUT.PUT_LINE('Ouvrier ajoute');
+    END IF;
+
+END;
+/
+
+BEGIN
+    proc_insertion_ouvrier(1,'Ali','Ben Amor',15,1);
+    proc_insertion_ouvrier(2,'Sami','Gharbi',18,2);
+    proc_insertion_ouvrier(3,'Nader','Trabelsi',20,3);
+END;
+/
+
+/4/
+
+CREATE OR REPLACE PROCEDURE proc_insertion_ouvrier_total(
+    p_mat NUMBER,
+    p_nom VARCHAR2,
+    p_prenom VARCHAR2,
+    p_prix NUMBER,
+    p_ref NUMBER,
+    total_ouvriers OUT NUMBER
+)
+IS
+    verif_mat NUMBER;
+    verif_ref NUMBER;
+BEGIN
+
+    SELECT COUNT(*)
+    INTO verif_mat
+    FROM ouvriers
+    WHERE matricule = p_mat;
+
+    SELECT COUNT(*)
+    INTO verif_ref
+    FROM chantiers
+    WHERE reference = p_ref;
+
+    IF verif_mat > 0 THEN
+        DBMS_OUTPUT.PUT_LINE('Matricule deja present');
+
+    ELSIF verif_ref = 0 THEN
+        DBMS_OUTPUT.PUT_LINE('Reference chantier invalide');
+
+    ELSIF p_prix < 10 THEN
+        DBMS_OUTPUT.PUT_LINE('Prix inferieur au minimum');
+
+    ELSE
+        INSERT INTO ouvriers(matricule, nom, prenom, salaire_jour, reference_chantier)
+        VALUES(p_mat, p_nom, p_prenom, p_prix, p_ref);
+    END IF;
+
+    SELECT COUNT(*)
+    INTO total_ouvriers
+    FROM ouvriers;
+
+END;
+/
+
+/5/
+
+CREATE OR REPLACE FUNCTION fn_fin_chantier(
+    p_reference NUMBER
+)
+RETURN DATE
+IS
+    date_resultat DATE;
+BEGIN
+
+    SELECT date_debut + duree
+    INTO date_resultat
+    FROM chantiers
+    WHERE reference = p_reference;
+
+    RETURN date_resultat;
+
+END;
+/
+
+SELECT fn_fin_chantier(1)
+FROM dual;
+/
+
+/6/
+
+CREATE OR REPLACE PROCEDURE proc_liste_ouvriers
+IS
+    CURSOR c_ouvriers IS
+    SELECT c.reference, c.lieu, o.nom, o.prenom
+    FROM chantiers c
+    JOIN ouvriers o
+    ON c.reference = o.reference_chantier;
+BEGIN
+
+    FOR ligne IN c_ouvriers LOOP
+        DBMS_OUTPUT.PUT_LINE(
+            ligne.reference || ' | ' ||
+            ligne.lieu || ' | ' ||
+            ligne.nom || ' | ' ||
+            ligne.prenom
+        );
+    END LOOP;
+
+END;
+/
+
+/1/
+
+CREATE OR REPLACE TRIGGER trig_messages_debut
+BEFORE INSERT ON ouvriers
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Debut insertion');
+END;
+/
+
+CREATE OR REPLACE TRIGGER trig_messages_fin
+AFTER INSERT ON ouvriers
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Fin insertion');
+END;
+/
+
+/2/
+
+CREATE OR REPLACE TRIGGER trig_messages_specif
+BEFORE INSERT OR UPDATE OR DELETE ON chantiers
+BEGIN
+
+    IF INSERTING THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Insertion le ' || TO_CHAR(SYSDATE,'DD/MM/YYYY HH24:MI')
+        );
+
+    ELSIF UPDATING THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Modification le ' || TO_CHAR(SYSDATE,'DD/MM/YYYY HH24:MI')
+        );
+
+    ELSIF DELETING THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Suppression le ' || TO_CHAR(SYSDATE,'DD/MM/YYYY HH24:MI')
+        );
+    END IF;
+
+END;
+/
+
+/3/
+
+CREATE OR REPLACE TRIGGER trig_nbr_ouvriers
+AFTER INSERT OR DELETE ON ouvriers
+FOR EACH ROW
+BEGIN
+
+    IF INSERTING THEN
+        UPDATE chantiers
+        SET nb_ouvriers =
+        (
+            SELECT COUNT(*)
+            FROM ouvriers
+            WHERE reference_chantier = :NEW.reference_chantier
+        )
+        WHERE reference = :NEW.reference_chantier;
+
+    ELSIF DELETING THEN
+        UPDATE chantiers
+        SET nb_ouvriers =
+        (
+            SELECT COUNT(*)
+            FROM ouvriers
+            WHERE reference_chantier = :OLD.reference_chantier
+        )
+        WHERE reference = :OLD.reference_chantier;
+    END IF;
+
+END;
+/
+
+/4/
+
+CREATE TABLE historiques(
+    type_requete VARCHAR2(15),
+    date_operation DATE,
+    heure NUMBER,
+    utilisateur VARCHAR2(20)
+);
+
+/5/
+
+CREATE OR REPLACE TRIGGER trig_historique
+AFTER INSERT OR UPDATE OR DELETE ON chantiers
+FOR EACH ROW
+BEGIN
+
+    IF INSERTING THEN
+        INSERT INTO historiques
+        VALUES(
+            'INSERT',
+            SYSDATE,
+            TO_NUMBER(TO_CHAR(SYSDATE,'HH24MI')),
+            USER
+        );
+
+    ELSIF UPDATING THEN
+        INSERT INTO historiques
+        VALUES(
+            'UPDATE',
+            SYSDATE,
+            TO_NUMBER(TO_CHAR(SYSDATE,'HH24MI')),
+            USER
+        );
+
+    ELSIF DELETING THEN
+        INSERT INTO historiques
+        VALUES(
+            'DELETE',
+            SYSDATE,
+            TO_NUMBER(TO_CHAR(SYSDATE,'HH24MI')),
+            USER
+        );
+    END IF;
+
+END;
+/
+
+/6/
+
+CREATE OR REPLACE TRIGGER trig_control
+BEFORE INSERT OR UPDATE OR DELETE ON ouvriers
+BEGIN
+
+    IF TO_CHAR(SYSDATE,'DY','NLS_DATE_LANGUAGE=ENGLISH')
+    IN ('SAT','SUN') THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20001,
+            'Operation interdite pendant le weekend'
+        );
+    END IF;
+
+END;
+/

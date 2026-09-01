@@ -34,6 +34,8 @@ public class ClientDto {
     private LocalDateTime updatedAt;
     private List<ContactDto> contacts;
 
-    // Only used during client creation — not persisted directly
+    // Used during client creation / user account setup — not persisted on Client directly
     private String initialPassword;
+    private String password;
+    private Boolean createAccount;
 }
