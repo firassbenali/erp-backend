@@ -404,38 +404,34 @@ public class ResourcePlanningService {
         return WorkloadStatus.OVERALLOCATED;
     }
 
-    private boolean isAdmin(Authentication authentication) {
-        if (authentication == null) return false;
+    private boolean hasRole(Authentication authentication, String... roles) {
+        if (authentication == null || authentication.getAuthorities() == null) return false;
         for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (ROLE_ADMIN.equalsIgnoreCase(authority.getAuthority())) {
-                return true;
+            if (authority.getAuthority() == null) continue;
+            String authName = authority.getAuthority().toUpperCase().replace("ROLE_", "");
+            for (String role : roles) {
+                if (role.toUpperCase().replace("ROLE_", "").equals(authName)) {
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return hasRole(authentication, "ADMIN");
     }
 
     private boolean isHr(Authentication authentication) {
-        if (authentication == null) return false;
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (ROLE_HR.equalsIgnoreCase(authority.getAuthority()) || ROLE_ADMIN.equalsIgnoreCase(authority.getAuthority())) {
-                return true;
-            }
-        }
-        return false;
+        return hasRole(authentication, "HR", "ADMIN");
     }
 
     private boolean isProjectManager(Authentication authentication) {
-        if (authentication == null) return false;
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (ROLE_PROJECT_MANAGER.equalsIgnoreCase(authority.getAuthority()) || ROLE_ADMIN.equalsIgnoreCase(authority.getAuthority())) {
-                return true;
-            }
-        }
-        return false;
+        return hasRole(authentication, "PROJECT_MANAGER", "MANAGER", "ADMIN");
     }
 
     private boolean canManageAllocations(Authentication authentication) {
-        return isAdmin(authentication) || isHr(authentication);
+        return hasRole(authentication, "ADMIN", "HR", "MANAGER", "PROJECT_MANAGER");
     }
 
     private void assertCanManageAllocations(Authentication authentication) {

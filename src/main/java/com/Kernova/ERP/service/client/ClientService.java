@@ -104,7 +104,34 @@ public class ClientService {
     }
 
     public List<Client> getAllClients() {
+        syncClientAccounts();
         return clientRepository.findAll();
+    }
+
+    public void syncClientAccounts() {
+        try {
+            List<User> allUsers = userRepository.findAll();
+            for (User user : allUsers) {
+                if (user != null && user.getRole() != null) {
+                    String roleName = user.getRole().getName();
+                    if (roleName != null && (roleName.equalsIgnoreCase("CLIENT") || roleName.equalsIgnoreCase("ROLE_CLIENT"))) {
+                        boolean exists = clientRepository.findAll().stream().anyMatch(c -> Long.valueOf(user.getId()).equals(c.getUserId()) || (user.getEmail() != null && user.getEmail().equalsIgnoreCase(c.getEmail())));
+                        if (!exists) {
+                            Client client = new Client();
+                            client.setUserId(user.getId());
+                            client.setEmail(user.getEmail());
+                            client.setCompanyName(user.getUsername());
+                            client.setReference("CLI-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                            client.setCreatedAt(LocalDateTime.now());
+                            client.setUpdatedAt(LocalDateTime.now());
+                            clientRepository.save(client);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // Log or ignore if sync fails
+        }
     }
 
     public Client getClientById(Long id) {

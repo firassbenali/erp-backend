@@ -11,6 +11,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class ResourceAllocationMapper {
 
+    private final EmployeeMapper employeeMapper;
+
+    public ResourceAllocationMapper(EmployeeMapper employeeMapper) {
+        this.employeeMapper = employeeMapper;
+    }
+
     public ResourceAllocation toDomain(ResourceAllocationEntity entity) {
         if (entity == null) return null;
 
@@ -23,7 +29,7 @@ public class ResourceAllocationMapper {
         domain.setStatus(entity.getStatus());
 
         if (entity.getEmployee() != null) {
-            domain.setEmployee(toEmployeeDomain(entity.getEmployee()));
+            domain.setEmployee(employeeMapper.toDomain(entity.getEmployee()));
         }
         if (entity.getProject() != null) {
             domain.setProject(toProjectDomain(entity.getProject()));

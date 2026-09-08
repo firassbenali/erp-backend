@@ -66,7 +66,30 @@ public class EmployeeService {
     }
 
     public List<Employee> getAllEmployees() {
+        syncEmployeeAccounts();
         return employeeRepository.findAll();
+    }
+
+    public void syncEmployeeAccounts() {
+        try {
+            List<User> allUsers = userRepository.findAll();
+            for (User user : allUsers) {
+                if (user != null && user.getRole() != null) {
+                    String roleName = user.getRole().getName();
+                    if (roleName != null && (roleName.equalsIgnoreCase("EMPLOYEE") || roleName.equalsIgnoreCase("ROLE_EMPLOYEE"))) {
+                        if (!employeeRepository.existsByUserId(user.getId())) {
+                            Employee emp = new Employee();
+                            emp.setUser(user);
+                            emp.setHireDate(LocalDate.now());
+                            emp.setAvailability("AVAILABLE");
+                            employeeRepository.save(emp);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // Log or ignore if sync fails
+        }
     }
 
     public Employee getEmployeeById(Long id) {

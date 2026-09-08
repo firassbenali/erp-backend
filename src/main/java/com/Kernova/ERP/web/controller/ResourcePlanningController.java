@@ -30,7 +30,7 @@ public class ResourcePlanningController {
     // ==================== Dashboard ====================
 
     @GetMapping("/dashboard")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ResourcePlanningDashboardStatsResponse> getDashboardStats() {
         ResourcePlanningService.ResourcePlanningDashboardStats stats = resourcePlanningService.getDashboardStats();
         return ResponseEntity.ok(new ResourcePlanningDashboardStatsResponse(stats));
@@ -39,7 +39,7 @@ public class ResourcePlanningController {
     // ==================== Allocations ====================
 
     @PostMapping("/allocations")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ResourceAllocationResponse> createAllocation(
             Authentication authentication,
             @Valid @RequestBody CreateResourceAllocationRequest request) {
@@ -58,7 +58,7 @@ public class ResourcePlanningController {
     }
 
     @GetMapping("/allocations")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ResourceAllocationResponse>> getAllAllocations() {
         List<ResourceAllocationResponse> allocations = resourcePlanningService.getAllAllocations().stream()
                 .map(this::toResponse)
@@ -67,14 +67,14 @@ public class ResourcePlanningController {
     }
 
     @GetMapping("/allocations/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ResourceAllocationResponse> getAllocationById(@PathVariable Long id) {
         ResourceAllocation allocation = resourcePlanningService.getAllocationById(id);
         return ResponseEntity.ok(toResponse(allocation));
     }
 
     @PutMapping("/allocations/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ResourceAllocationResponse> updateAllocation(
             Authentication authentication,
             @PathVariable Long id,
@@ -94,14 +94,14 @@ public class ResourcePlanningController {
     }
 
     @DeleteMapping("/allocations/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> deleteAllocation(Authentication authentication, @PathVariable Long id) {
         resourcePlanningService.deleteAllocation(authentication, id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/allocations/employee/{employeeId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ResourceAllocationResponse>> getAllocationsByEmployee(@PathVariable Long employeeId) {
         List<ResourceAllocationResponse> allocations = resourcePlanningService.getAllocationsByEmployee(employeeId).stream()
                 .map(this::toResponse)
@@ -110,7 +110,7 @@ public class ResourcePlanningController {
     }
 
     @GetMapping("/allocations/project/{projectId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ResourceAllocationResponse>> getAllocationsByProject(@PathVariable Long projectId) {
         List<ResourceAllocationResponse> allocations = resourcePlanningService.getAllocationsByProject(projectId).stream()
                 .map(this::toResponse)
@@ -121,7 +121,7 @@ public class ResourcePlanningController {
     // ==================== Employee Workload ====================
 
     @GetMapping("/employees/{employeeId}/workload")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<EmployeeWorkloadResponse> getEmployeeWorkload(
             @PathVariable Long employeeId,
             @RequestParam(required = false) String referenceDate) {
@@ -134,7 +134,7 @@ public class ResourcePlanningController {
     // ==================== Project Allocation ====================
 
     @GetMapping("/projects/{projectId}/allocation")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('HR') or hasRole('PROJECT_MANAGER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ProjectAllocationResponse> getProjectAllocation(@PathVariable Long projectId) {
         ResourcePlanningService.ProjectAllocation allocation = resourcePlanningService.getProjectAllocation(projectId);
         return ResponseEntity.ok(new ProjectAllocationResponse(allocation));
